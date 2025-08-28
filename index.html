@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BtuH & Fuel Calculator</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1c1c1e; /* Apple dark mode background */
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2c2c2e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #555557;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: #6e6e73;
+        }
+        /* Custom colors based on the new scheme */
+        .text-accent-primary {
+            color: #ff7d00;
+        }
+        .bg-accent-primary {
+            background-color: #ff7d00;
+        }
+        .hover\:bg-accent-primary-dark:hover {
+            background-color: #cc6400;
+        }
+        .ring-accent-primary {
+            --tw-ring-color: #ff7d00;
+        }
+        /* Apple-style UI elements */
+        .apple-container {
+            background-color: #2c2c2e; /* Slightly lighter gray for the card */
+        }
+        .apple-input, .apple-select {
+            background-color: #3a3a3c;
+            border: none;
+            color: #f2f2f7;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+            -webkit-appearance: none;
+            -moz-appearance: textfield;
+        }
+        .apple-toggle-bg {
+            background-color: #3a3a3c;
+        }
+        .apple-toggle-bg label {
+            color: #d1d1d6;
+        }
+        .apple-text-faded {
+            color: #8e8e93;
+        }
+        /* CSS for the loading spinner */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Container -->
+    <div class="apple-container rounded-2xl overflow-hidden w-full max-w-4xl p-6 md:p-10 shadow-2xl">
+
+        <!-- Header Section -->
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-gray-100 mb-2">Project BtuH & Fuel Calculator</h1>
+            <p class="apple-text-faded text-sm md:text-base">Estimate heating load and fuel consumption using the short-cut method.</p>
+        </header>
+
+        <!-- Form Section -->
+        <form id="calculatorForm">
+
+            <!-- Toggle for single vs. multi-month calculation -->
+            <div class="mb-6 md:col-span-2 apple-toggle-bg p-4 rounded-xl flex items-center justify-between">
+                <label for="useMonthlyTable" class="text-sm font-medium apple-text-faded">Use October-April Monthly Table</label>
+                <input type="checkbox" id="useMonthlyTable" class="form-checkbox h-5 w-5 text-accent-primary bg-black border-gray-700 rounded-full transition duration-200">
+            </div>
+
+            <!-- Single Month Inputs (Default View) -->
+            <div id="singleMonthInputs" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- Project Details Section -->
+                <div class="md:col-span-2">
+                    <h2 class="text-lg font-semibold text-accent-primary mb-2">Project Details</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex flex-col">
+                            <label for="projectCubicFeet" class="text-sm font-medium apple-text-faded mb-1">Cubic Feet</label>
+                            <input type="number" id="projectCubicFeet" name="projectCubicFeet" placeholder="e.g., 100000" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                        </div>
+                        <div class="flex flex-col">
+                            <label for="daysOfCoverage" class="text-sm font-medium apple-text-faded mb-1">Days of Coverage</label>
+                            <input type="number" id="daysOfCoverage" name="daysOfCoverage" placeholder="e.g., 31" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Temperature Details Section -->
+                <div class="md:col-span-2">
+                    <h2 class="text-lg font-semibold text-accent-primary mb-2">Temperature Details</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="flex flex-col">
+                            <label for="targetTemp" class="text-sm font-medium apple-text-faded mb-1">Target Temp</label>
+                            <input type="number" id="targetTemp" name="targetTemp" placeholder="e.g., 70" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                        </div>
+                        <div class="flex flex-col">
+                            <label for="dayTemp" class="text-sm font-medium apple-text-faded mb-1">Day Temp</label>
+                            <input type="number" id="dayTemp" name="dayTemp" placeholder="e.g., 68" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                        </div>
+                        <div class="flex flex-col">
+                            <label for="nightTemp" class="text-sm font-medium apple-text-faded mb-1">Night Temp</label>
+                            <input type="number" id="nightTemp" name="nightTemp" placeholder="e.g., 37" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-Month Inputs (Hidden by default) -->
+            <div id="multiMonthInputs" class="hidden">
+                <!-- Project Details for Multi-Month -->
+                <div class="md:col-span-2">
+                    <h2 class="text-lg font-semibold text-accent-primary mb-2">Project Details</h2>
+                    <div class="flex flex-col">
+                        <label for="projectCubicFeetMulti" class="text-sm font-medium apple-text-faded mb-1">Cubic Feet</label>
+                        <input type="number" id="projectCubicFeetMulti" name="projectCubicFeetMulti" placeholder="e.g., 100000" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                    </div>
+                </div>
+                <!-- Target Temp for Multi-Month -->
+                <div class="md:col-span-2 mt-4">
+                    <h2 class="text-lg font-semibold text-accent-primary mb-2">Target Temp</h2>
+                    <div class="flex flex-col">
+                        <label for="targetTempMulti" class="text-sm font-medium apple-text-faded mb-1">Target Temp</label>
+                        <input type="number" id="targetTempMulti" name="targetTempMulti" placeholder="e.g., 70" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                    </div>
+                </div>
+                <div class="md:col-span-2 mt-6">
+                    <h2 class="text-lg font-semibold text-accent-primary mb-4">Monthly Temperatures</h2>
+                    <div class="apple-toggle-bg p-4 rounded-xl shadow-inner">
+                        <div class="grid grid-cols-4 gap-2 text-center text-sm font-semibold apple-text-faded pb-2 border-b border-gray-700">
+                            <span>Month</span>
+                            <span>Days</span>
+                            <span>Day Temp</span>
+                            <span>Night Temp</span>
+                        </div>
+                        <div id="monthlyTable" class="space-y-4 pt-4">
+                            <!-- Rows will be injected by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recirculation & Efficiency Section (Common to both) -->
+            <div class="md:col-span-2 mt-6">
+                <h2 class="text-lg font-semibold text-accent-primary mb-2">Heating Options</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="flex flex-col">
+                        <label class="text-sm font-medium apple-text-faded mb-1">Air Recirculation</label>
+                        <div class="apple-toggle-bg p-3 rounded-xl flex items-center space-x-4">
+                            <label class="inline-flex items-center">
+                                <input type="radio" name="recirculationType" value="recirculated" class="form-radio h-4 w-4 text-accent-primary bg-black border-gray-700 rounded-full transition duration-200" checked>
+                                <span class="ml-2 text-gray-300 text-sm">Recirculated Air</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="radio" name="recirculationType" value="makeup" class="form-radio h-4 w-4 text-accent-primary bg-black border-gray-700 rounded-full transition duration-200">
+                                <span class="ml-2 text-gray-300 text-sm">100% Makeup Air</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex flex-col">
+                        <label for="equipmentEfficiency" class="text-sm font-medium apple-text-faded mb-1">Equipment Efficiency (%)</label>
+                        <input type="number" id="equipmentEfficiency" name="equipmentEfficiency" placeholder="e.g., 80" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fuel Type Section (Common to both) -->
+            <div class="md:col-span-2">
+                <h2 class="text-lg font-semibold text-accent-primary mb-2">Fuel Type</h2>
+                <div class="apple-toggle-bg p-3 rounded-xl flex flex-wrap items-center gap-4">
+                    <label for="fuelType" class="sr-only">Fuel Type</label>
+                    <select id="fuelType" name="fuelType" class="apple-input p-3 rounded-xl focus:ring-2 ring-accent-primary focus:border-accent-primary transition duration-200 w-full">
+                        <option value="naturalGasDekatherms">Natural Gas (dekatherms)</option>
+                        <option value="naturalGasTherms">Natural Gas (therms)</option>
+                        <option value="propane">Propane (gallons)</option>
+                        <option value="diesel">Diesel (gallons)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Button Section -->
+            <div class="md:col-span-2 flex flex-col sm:flex-row gap-4 mt-6">
+                <button type="button" id="calculateBtn" class="flex-1 bg-accent-primary text-white font-bold py-3 px-6 rounded-xl transition duration-300 shadow-md hover:bg-accent-primary-dark">
+                    Calculate
+                </button>
+                <button type="button" id="exportPdfBtn" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-xl transition duration-300 shadow-md hidden">
+                    Export to PDF
+                </button>
+            </div>
+        </form>
+
+        <!-- Results Section -->
+        <div id="results" class="mt-8 pt-8 border-t-2 border-dashed border-gray-700 hidden">
+            <h2 class="text-lg font-semibold text-accent-primary mb-4">Calculation Results</h2>
+            <div id="resultsContent" class="apple-toggle-bg p-6 rounded-xl border border-gray-700">
+                <!-- Results will be injected here by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Gemini API Section -->
+        <div id="gemini-section" class="mt-8 pt-8 border-t-2 border-dashed border-gray-700 hidden">
+            <h2 class="text-lg font-semibold text-accent-primary mb-4">AI-Powered Tools</h2>
+            <div class="flex flex-col sm:flex-row gap-4 mb-4">
+                <button type="button" id="summarizeBtn" class="flex-1 bg-green-600 text-white font-bold py-3 px-6 rounded-xl transition duration-300 shadow-md hover:bg-green-700">
+                    Generate Quote Summary ✨
+                </button>
+                <button type="button" id="emailBtn" class="flex-1 bg-yellow-600 text-white font-bold py-3 px-6 rounded-xl transition duration-300 shadow-md hover:bg-yellow-700">
+                    Draft Client Email ✨
+                </button>
+            </div>
+            <div id="aiOutput" class="apple-toggle-bg p-6 rounded-xl text-gray-200 whitespace-pre-wrap leading-relaxed min-h-[100px] flex items-center justify-center">
+                <p class="text-center apple-text-faded">Your AI-generated content will appear here after calculation.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal for showing messages -->
+    <div id="modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+        <div class="apple-container text-gray-200 rounded-xl p-6 shadow-2xl w-full max-w-sm text-center">
+            <p id="modalMessage" class="text-lg text-gray-200 mb-4"></p>
+            <button id="closeModalBtn" class="bg-accent-primary text-white font-bold py-2 px-4 rounded-xl transition duration-300 hover:bg-accent-primary-dark">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript for logic and PDF generation -->
+    <script>
+        window.onload = function() {
+            const form = document.getElementById('calculatorForm');
+            const calculateBtn = document.getElementById('calculateBtn');
+            const exportPdfBtn = document.getElementById('exportPdfBtn');
+            const resultsDiv = document.getElementById('results');
+            const resultsContentDiv = document.getElementById('resultsContent');
+            const modal = document.getElementById('modal');
+            const modalMessage = document.getElementById('modalMessage');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const useMonthlyTableCheckbox = document.getElementById('useMonthlyTable');
+            const singleMonthInputsDiv = document.getElementById('singleMonthInputs');
+            const multiMonthInputsDiv = document.getElementById('multiMonthInputs');
+            const monthlyTableDiv = document.getElementById('monthlyTable');
+            const geminiSection = document.getElementById('gemini-section');
+            const summarizeBtn = document.getElementById('summarizeBtn');
+            const emailBtn = document.getElementById('emailBtn');
+            const aiOutputDiv = document.getElementById('aiOutput');
+
+            let lastCalculationData = null;
+
+            const monthsData = [
+                { month: 'October', days: 31, dayTemp: 68, nightTemp: 37 },
+                { month: 'November', days: 30, dayTemp: 50, nightTemp: 28 },
+                { month: 'December', days: 31, dayTemp: 40, nightTemp: 20 },
+                { month: 'January', days: 31, dayTemp: 35, nightTemp: 15 },
+                { month: 'February', days: 28, dayTemp: 40, nightTemp: 18 },
+                { month: 'March', days: 31, dayTemp: 50, nightTemp: 30 },
+                { month: 'April', days: 30, dayTemp: 60, nightTemp: 40 }
+            ];
+
+            // Populate the monthly table with default values
+            function populateMonthlyTable() {
+                monthlyTableDiv.innerHTML = '';
+                monthsData.forEach(data => {
+                    const row = document.createElement('div');
+                    row.className = 'grid grid-cols-4 gap-2 items-center text-sm mb-2';
+                    row.innerHTML = `
+                        <span class="text-gray-400">${data.month}</span>
+                        <input type="number" data-month="${data.month}" data-type="days" value="${data.days}" class="monthly-input apple-input p-2 rounded-lg text-center">
+                        <input type="number" data-month="${data.month}" data-type="dayTemp" value="${data.dayTemp}" class="monthly-input apple-input p-2 rounded-lg text-center">
+                        <input type="number" data-month="${data.month}" data-type="nightTemp" value="${data.nightTemp}" class="monthly-input apple-input p-2 rounded-lg text-center">
+                    `;
+                    monthlyTableDiv.appendChild(row);
+                });
+            }
+
+            // Toggle between single-month and multi-month input fields
+            useMonthlyTableCheckbox.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    singleMonthInputsDiv.classList.add('hidden');
+                    multiMonthInputsDiv.classList.remove('hidden');
+                    Array.from(singleMonthInputsDiv.querySelectorAll('input')).forEach(input => {
+                        input.removeAttribute('required');
+                    });
+                    Array.from(multiMonthInputsDiv.querySelectorAll('input')).forEach(input => {
+                        input.setAttribute('required', 'required');
+                    });
+                } else {
+                    singleMonthInputsDiv.classList.remove('hidden');
+                    multiMonthInputsDiv.classList.add('hidden');
+                    Array.from(singleMonthInputsDiv.querySelectorAll('input')).forEach(input => {
+                        input.setAttribute('required', 'required');
+                    });
+                    Array.from(multiMonthInputsDiv.querySelectorAll('input')).forEach(input => {
+                        input.removeAttribute('required');
+                    });
+                }
+                resultsDiv.classList.add('hidden');
+                exportPdfBtn.classList.add('hidden');
+                geminiSection.classList.add('hidden');
+            });
+
+            populateMonthlyTable();
+            Array.from(multiMonthInputsDiv.querySelectorAll('input')).forEach(input => {
+                input.removeAttribute('required');
+            });
+            Array.from(singleMonthInputsDiv.querySelectorAll('input')).forEach(input => {
+                input.setAttribute('required', 'required');
+            });
+
+            calculateBtn.addEventListener('click', calculate);
+            exportPdfBtn.addEventListener('click', exportToPdf);
+            closeModalBtn.addEventListener('click', () => {
+                modal.classList.add('hidden');
+            });
+            summarizeBtn.addEventListener('click', () => generateText('summary'));
+            emailBtn.addEventListener('click', () => generateText('email'));
+
+            function showModal(message) {
+                modalMessage.textContent = message;
+                modal.classList.remove('hidden');
+            }
+
+            function calculate() {
+                if (!form.reportValidity()) {
+                    return;
+                }
+
+                const recirculationType = document.querySelector('input[name="recirculationType"]:checked').value;
+                const equipmentEfficiency = parseFloat(document.getElementById('equipmentEfficiency').value) / 100;
+                const fuelType = document.getElementById('fuelType').value;
+                
+                if (equipmentEfficiency <= 0) {
+                    showModal('Equipment efficiency must be greater than 0%.');
+                    return;
+                }
+
+                let totalMonthlyBtuH = 0;
+                let calculationDetails = [];
+                const isMonthlyCalculation = useMonthlyTableCheckbox.checked;
+
+                if (isMonthlyCalculation) {
+                    const projectCubicFeet = parseFloat(document.getElementById('projectCubicFeetMulti').value);
+                    const targetTemp = parseFloat(document.getElementById('targetTempMulti').value);
+                    
+                    const monthlyInputs = Array.from(document.querySelectorAll('#monthlyTable input'));
+                    
+                    monthsData.forEach(monthData => {
+                        const month = monthData.month;
+                        const daysInput = monthlyInputs.find(input => input.dataset.month === month && input.dataset.type === 'days');
+                        const dayTempInput = monthlyInputs.find(input => input.dataset.month === month && input.dataset.type === 'dayTemp');
+                        const nightTempInput = monthlyInputs.find(input => input.dataset.month === month && input.dataset.type === 'nightTemp');
+                        
+                        const days = parseFloat(daysInput.value);
+                        const dayTemp = parseFloat(dayTempInput.value);
+                        const nightTemp = parseFloat(nightTempInput.value);
+
+                        const dayDeltaT = targetTemp - dayTemp;
+                        const nightDeltaT = targetTemp - nightTemp;
+
+                        let dayBtuHLoad = 0;
+                        let nightBtuHLoad = 0;
+
+                        if (recirculationType === 'recirculated') {
+                            dayBtuHLoad = ((dayDeltaT / 10) / 2) * projectCubicFeet;
+                            nightBtuHLoad = ((nightDeltaT / 10) / 2) * projectCubicFeet;
+                        } else {
+                            dayBtuHLoad = (dayDeltaT / 10) * projectCubicFeet;
+                            nightBtuHLoad = (nightDeltaT / 10) * projectCubicFeet;
+                        }
+                        
+                        dayBtuHLoad = Math.max(0, dayBtuHLoad);
+                        nightBtuHLoad = Math.max(0, nightBtuHLoad);
+
+                        const totalDailyBtuH = (dayBtuHLoad * 12) + (nightBtuHLoad * 12);
+                        const correctedDailyBtuH = totalDailyBtuH / equipmentEfficiency;
+                        const totalMonthlyBtuHForMonth = correctedDailyBtuH * days;
+                        
+                        totalMonthlyBtuH += totalMonthlyBtuHForMonth;
+
+                        calculationDetails.push({
+                            month: month,
+                            days: days,
+                            dayTemp: dayTemp,
+                            nightTemp: nightTemp,
+                            totalBtuH: totalMonthlyBtuHForMonth
+                        });
+                    });
+                } else {
+                    const projectCubicFeet = parseFloat(document.getElementById('projectCubicFeet').value);
+                    const targetTemp = parseFloat(document.getElementById('targetTemp').value);
+                    const daysOfCoverage = parseFloat(document.getElementById('daysOfCoverage').value);
+                    const dayTemp = parseFloat(document.getElementById('dayTemp').value);
+                    const nightTemp = parseFloat(document.getElementById('nightTemp').value);
+
+                    const dayDeltaT = targetTemp - dayTemp;
+                    const nightDeltaT = targetTemp - nightTemp;
+
+                    let dayBtuHLoad = 0;
+                    let nightBtuHLoad = 0;
+
+                    if (recirculationType === 'recirculated') {
+                        dayBtuHLoad = ((dayDeltaT / 10) / 2) * projectCubicFeet;
+                        nightBtuHLoad = ((nightDeltaT / 10) / 2) * projectCubicFeet;
+                    } else {
+                        dayBtuHLoad = (dayDeltaT / 10) * projectCubicFeet;
+                        nightBtuHLoad = (nightDeltaT / 10) * projectCubicFeet;
+                    }
+                    
+                    dayBtuHLoad = Math.max(0, dayBtuHLoad);
+                    nightBtuHLoad = Math.max(0, nightBtuHLoad);
+
+                    const totalDailyBtuH = (dayBtuHLoad * 12) + (nightBtuHLoad * 12);
+                    const correctedTotalDailyBtuH = totalDailyBtuH / equipmentEfficiency;
+                    totalMonthlyBtuH = correctedTotalDailyBtuH * daysOfCoverage;
+
+                    calculationDetails.push({
+                        daysOfCoverage: daysOfCoverage,
+                        dayTemp: dayTemp,
+                        nightTemp: nightTemp,
+                        totalBtuH: totalMonthlyBtuH
+                    });
+                }
+
+                let fuelConsumption = 0;
+                let fuelUnit = '';
+                
+                switch (fuelType) {
+                    case 'naturalGasDekatherms':
+                        fuelConsumption = totalMonthlyBtuH / 1000000;
+                        fuelUnit = 'dekatherms';
+                        break;
+                    case 'naturalGasTherms':
+                        fuelConsumption = totalMonthlyBtuH / 100000;
+                        fuelUnit = 'Therms';
+                        break;
+                    case 'propane':
+                        fuelConsumption = (totalMonthlyBtuH / 1000000) * 10.92;
+                        fuelUnit = 'Gallons';
+                        break;
+                    case 'diesel':
+                        fuelConsumption = (totalMonthlyBtuH / 1000000) * 7.2;
+                        fuelUnit = 'Gallons';
+                        break;
+                }
+
+                lastCalculationData = {
+                    totalMonthlyBtuH: totalMonthlyBtuH,
+                    fuelConsumption: fuelConsumption,
+                    fuelUnit: fuelUnit,
+                    isMonthlyCalculation: isMonthlyCalculation,
+                    calculationDetails: calculationDetails
+                };
+
+                displayResults(lastCalculationData);
+                geminiSection.classList.remove('hidden');
+            }
+
+            function displayResults(data) {
+                let resultsHtml = '';
+
+                if (data.isMonthlyCalculation) {
+                    resultsHtml += `
+                        <p class="mb-4 text-gray-200">Detailed Monthly BtuH:</p>
+                        <ul class="list-disc list-inside space-y-2 mb-4">
+                    `;
+                    data.calculationDetails.forEach(detail => {
+                        resultsHtml += `<li class="text-gray-200"><span class="font-bold">${detail.month} (${detail.days} days):</span> <span class="text-accent-primary">${Math.round(detail.totalBtuH).toLocaleString()} BtuH</span></li>`;
+                    });
+                    resultsHtml += `</ul>`;
+                }
+                
+                resultsHtml += `
+                    <p class="mb-2 text-gray-200"><span class="font-bold">Total Project BtuH:</span> <span class="text-accent-primary">${Math.round(data.totalMonthlyBtuH).toLocaleString()} BtuH</span></p>
+                    <p class="mb-0 text-gray-200"><span class="font-bold">Estimated Fuel Consumption:</span> <span class="text-accent-primary">${data.fuelConsumption.toFixed(2)} ${data.fuelUnit}</span></p>
+                `;
+                resultsContentDiv.innerHTML = resultsHtml;
+                resultsDiv.classList.remove('hidden');
+                exportPdfBtn.classList.remove('hidden');
+            }
+
+            function exportToPdf() {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                const isMonthlyCalculation = useMonthlyTableCheckbox.checked;
+
+                const recirculationType = document.querySelector('input[name="recirculationType"]:checked').nextElementSibling.textContent;
+                const equipmentEfficiency = document.getElementById('equipmentEfficiency').value + '%';
+                const fuelTypeElement = document.getElementById('fuelType');
+                const fuelType = fuelTypeElement.options[fuelTypeElement.selectedIndex].text;
+
+                let inputs = [];
+                if (isMonthlyCalculation) {
+                    const projectCubicFeet = document.getElementById('projectCubicFeetMulti').value;
+                    const targetTemp = document.getElementById('targetTempMulti').value;
+                    
+                    inputs = [
+                        ['Project Volume:', `${projectCubicFeet} cubic feet`],
+                        ['Target Temp:', `${targetTemp} F°`],
+                        ['Air Recirculation:', recirculationType],
+                        ['Equipment Efficiency:', equipmentEfficiency],
+                        ['Fuel Type:', fuelType]
+                    ];
+                } else {
+                    const projectCubicFeet = document.getElementById('projectCubicFeet').value;
+                    const targetTemp = document.getElementById('targetTemp').value;
+                    const dayTemp = document.getElementById('dayTemp').value;
+                    const nightTemp = document.getElementById('nightTemp').value;
+                    const daysOfCoverage = document.getElementById('daysOfCoverage').value;
+
+                    inputs = [
+                        ['Project Volume:', `${projectCubicFeet} cubic feet`],
+                        ['Days of Coverage:', daysOfCoverage],
+                        ['Target Temp:', `${targetTemp} F°`],
+                        ['Day Temp:', `${dayTemp} F°`],
+                        ['Night Temp:', `${nightTemp} F°`],
+                        ['Air Recirculation:', recirculationType],
+                        ['Equipment Efficiency:', equipmentEfficiency],
+                        ['Fuel Type:', fuelType]
+                    ];
+                }
+
+                doc.setFontSize(22);
+                doc.text('BtuH & Fuel Calculation Report', 105, 20, null, null, 'center');
+                
+                doc.setFontSize(14);
+                doc.text('Input Parameters', 20, 40);
+                doc.setDrawColor(200, 200, 200);
+                doc.line(20, 42, 190, 42);
+
+                doc.setFontSize(12);
+                let y = 50;
+                inputs.forEach(input => {
+                    doc.text(`${input[0]}`, 20, y);
+                    doc.text(`${input[1]}`, 80, y);
+                    y += 8;
+                });
+                y += 5;
+
+                if (isMonthlyCalculation) {
+                    doc.setFontSize(14);
+                    doc.text('Monthly Temperatures', 20, y);
+                    doc.line(20, y + 2, 190, y + 2);
+                    y += 10;
+                    
+                    doc.setFontSize(10);
+                    doc.text('Month', 20, y);
+                    doc.text('Days', 60, y);
+                    doc.text('Day Temp', 90, y);
+                    doc.text('Night Temp', 120, y);
+                    doc.text('Total BtuH', 150, y);
+                    y += 5;
+
+                    lastCalculationData.calculationDetails.forEach(detail => {
+                        doc.setFontSize(10);
+                        doc.text(`${detail.month}`, 20, y);
+                        doc.text(`${detail.days}`, 60, y);
+                        doc.text(`${detail.dayTemp}`, 90, y);
+                        doc.text(`${detail.nightTemp}`, 120, y);
+                        doc.text(`${Math.round(detail.totalBtuH).toLocaleString()}`, 150, y);
+                        y += 8;
+                    });
+                    y += 5;
+                }
+                
+                doc.setFontSize(14);
+                doc.text('Final Results', 20, y);
+                doc.line(20, y + 2, 190, y + 2);
+                
+                doc.setFontSize(12);
+                y += 10;
+
+                doc.text(`Total Project BtuH:`, 20, y);
+                doc.text(`${Math.round(lastCalculationData.totalMonthlyBtuH).toLocaleString()} BtuH`, 100, y);
+                y += 8;
+                doc.text(`Estimated Fuel Consumption:`, 20, y);
+                doc.text(`${lastCalculationData.fuelConsumption.toFixed(2)} ${lastCalculationData.fuelUnit}`, 100, y);
+                
+                doc.save('BtuH_Fuel_Report.pdf');
+            }
+            
+            const GEMINI_MODEL = 'gemini-2.5-flash-preview-05-20';
+            const API_KEY = "";
+
+            async function callGeminiApi(prompt) {
+                aiOutputDiv.innerHTML = `<div class="spinner"></div>`;
+                aiOutputDiv.classList.remove('justify-center', 'items-center');
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${API_KEY}`;
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+
+                let retryCount = 0;
+                const maxRetries = 5;
+                let delay = 1000;
+
+                while (retryCount < maxRetries) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (response.status === 429) {
+                            retryCount++;
+                            delay *= 2;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+
+                        const result = await response.json();
+                        if (result.candidates && result.candidates.length > 0 &&
+                            result.candidates[0].content && result.candidates[0].content.parts &&
+                            result.candidates[0].content.parts.length > 0) {
+                            return result.candidates[0].content.parts[0].text;
+                        } else {
+                            throw new Error('Gemini API response format is unexpected.');
+                        }
+                    } catch (error) {
+                        retryCount++;
+                        delay *= 2;
+                        if (retryCount >= maxRetries) {
+                            throw error;
+                        }
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                }
+                throw new Error('Failed to fetch from Gemini API after multiple retries.');
+            }
+
+            async function generateText(type) {
+                if (!lastCalculationData) {
+                    showModal('Please perform a calculation first to generate AI content.');
+                    return;
+                }
+
+                let prompt = '';
+                const basePrompt = `I need you to act as a professional heating and fuel consumption estimator. I have the following project details and calculated results. All values are already corrected for equipment efficiency.
+
+Project Details:
+- Project Volume: ${document.getElementById(lastCalculationData.isMonthlyCalculation ? 'projectCubicFeetMulti' : 'projectCubicFeet').value} cubic feet
+- Air Recirculation: ${document.querySelector('input[name="recirculationType"]:checked').nextElementSibling.textContent}
+- Equipment Efficiency: ${document.getElementById('equipmentEfficiency').value}%
+- Target Temperature: ${document.getElementById(lastCalculationData.isMonthlyCalculation ? 'targetTempMulti' : 'targetTemp').value} F°
+- Total Project BtuH: ${Math.round(lastCalculationData.totalMonthlyBtuH).toLocaleString()} BtuH
+- Estimated Fuel Consumption: ${lastCalculationData.fuelConsumption.toFixed(2)} ${lastCalculationData.fuelUnit}
+- Fuel Type: ${document.getElementById('fuelType').options[document.getElementById('fuelType').selectedIndex].text}
+`;
+
+                if (lastCalculationData.isMonthlyCalculation) {
+                    let monthlyDetails = 'Monthly Breakdown:';
+                    lastCalculationData.calculationDetails.forEach(d => {
+                        monthlyDetails += `\n- ${d.month} (${d.days} days): ${Math.round(d.totalBtuH).toLocaleString()} BtuH`;
+                    });
+                    prompt = `${basePrompt}\n${monthlyDetails}\n\n`;
+                } else {
+                    prompt = `${basePrompt}\n\n`;
+                }
+                
+                if (type === 'summary') {
+                    prompt += `Please provide a concise, professional summary of these results. Focus on the total project BtuH and estimated fuel consumption. Do not mention any formulas or calculations. Keep it brief and easy for a client to understand.`;
+                } else if (type === 'email') {
+                    prompt += `Please draft a professional email to a client named [Client Name], quoting these numbers. Start with a friendly greeting, provide the key project details, state the total BtuH and estimated fuel consumption clearly, and end with a call to action. Suggest next steps or an offer to discuss the quote further. Keep the tone professional but approachable.`;
+                }
+
+                try {
+                    const generatedText = await callGeminiApi(prompt);
+                    aiOutputDiv.innerHTML = generatedText;
+                } catch (error) {
+                    aiOutputDiv.innerHTML = `<p class="text-center text-red-500">Failed to generate content. Please try again later.</p>`;
+                    console.error('Gemini API Error:', error);
+                }
+            }
+        };
+    </script>
+</body>
+</html>
